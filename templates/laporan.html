@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Laporan – TokoKasir Pro{% endblock %}
+{% block page_title %}📊 Laporan & Analitik{% endblock %}
+
+{% block extra_head %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+.stat-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:16px; margin-bottom:24px; }
+.report-grid { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+@media(max-width:768px) { .report-grid { grid-template-columns:1fr; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="stat-grid" id="stat-grid">
+  <div class="stat-card"><i class="fas fa-coins stat-icon"></i><div class="stat-label">Pendapatan Hari Ini</div><div class="stat-value" id="stat-pendapatan">-</div></div>
+  <div class="stat-card green"><i class="fas fa-receipt stat-icon"></i><div class="stat-label">Transaksi Hari Ini</div><div class="stat-value" id="stat-trx">-</div></div>
+  <div class="stat-card orange"><i class="fas fa-shopping-bag stat-icon"></i><div class="stat-label">Item Terjual Hari Ini</div><div class="stat-value" id="stat-item">-</div></div>
+  <div class="stat-card purple"><i class="fas fa-boxes stat-icon"></i><div class="stat-label">Total Produk</div><div class="stat-value" id="stat-produk">-</div></div>
+</div>
+
+<div class="report-grid">
+  <div class="card">
+    <div class="card-header"><div class="card-title">Penjualan per Kategori</div></div>
+    <div class="card-body"><canvas id="cat-chart" height="220"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-header"><div class="card-title">Stok Menipis <span class="badge badge-red" id="low-count">0</span></div></div>
+    <div class="card-body" id="low-stock-list" style="padding:0">
+      <div class="empty-state"><i class="fas fa-check-circle" style="color:#10b981"></i><p>Semua stok aman!</p></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let catChart;
+
+async function loadReport() {
+  const [summary, products] = await Promise.all([api('/api/summary'), api('/api/products')]);
+  document.getElementById('stat-pendapatan').textContent = rupiah(summary.total_pendapatan);
+  document.getElementById('stat-trx').textContent = summary.total_transaksi;
+  document.getElementById('stat-item').textContent = summary.total_item;
+  document.getElementById('stat-produk').textContent = products.length;
+
+  // Category chart
+  const cats = Object.keys(summary.cat_sales);
+  const vals = Object.values(summary.cat_sales);
+  const colors = ['#2563eb','#10b981','#f59e0b','#8b5cf6','#ef4444','#06b6d4'];
+  if (catChart) catChart.destroy();
+  catChart = new Chart(document.getElementById('cat-chart'), {
+    type: 'doughnut',
+    data: {
+      labels: cats,
+      datasets: [{ data: vals, backgroundColor: colors, borderWidth: 2, borderColor: '#fff' }]
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: { position: 'bottom', labels: { font: { family: 'Plus Jakarta Sans', size: 12 } } },
+        tooltip: { callbacks: { label: ctx => ` ${rupiah(ctx.raw)}` } }
+      }
+    }
+  });
+
+  // Low stock
+  const lowList = document.getElementById('low-stock-list');
+  document.getElementById('low-count').textContent = summary.low_stock.length;
+  if (summary.low_stock.length) {
+    lowList.innerHTML = `<table style="width:100%;border-collapse:collapse">
+      ${summary.low_stock.map(p=>`<tr><td style="padding:12px 16px;border-bottom:1px solid #e2e8f0;font-size:14px">${p.name}</td>
+      <td style="padding:12px 16px;border-bottom:1px solid #e2e8f0;text-align:right">
+        <span class="badge ${p.stock===0?'badge-red':'badge-orange'}">${p.stock} sisa</span>
+      </td></tr>`).join('')}
+    </table>`;
+  }
+}
+
+loadReport();
+setInterval(loadReport, 30000);
+</script>
+{% endblock %}

@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Login – TokoKasir Pro</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  min-height: 100vh;
+  background: linear-gradient(135deg, #0a0e2e 0%, #0d1b6e 40%, #1a35b0 70%, #2563eb 100%);
+  display: flex; align-items: center; justify-content: center; padding: 20px;
+  position: relative; overflow: hidden;
+}
+body::before {
+  content: ''; position: absolute; inset: 0;
+  background: radial-gradient(ellipse at 20% 50%, rgba(59,130,246,0.15) 0%, transparent 60%),
+              radial-gradient(ellipse at 80% 20%, rgba(99,102,241,0.1) 0%, transparent 50%);
+}
+.circles {
+  position: absolute; inset: 0; overflow: hidden; pointer-events: none;
+}
+.circles span {
+  position: absolute; border-radius: 50%;
+  border: 1px solid rgba(255,255,255,0.06);
+  animation: pulse 8s infinite;
+}
+.circles span:nth-child(1) { width: 400px; height: 400px; top: -100px; left: -100px; animation-delay: 0s; }
+.circles span:nth-child(2) { width: 600px; height: 600px; bottom: -200px; right: -200px; animation-delay: 2s; }
+.circles span:nth-child(3) { width: 300px; height: 300px; top: 50%; left: 50%; transform: translate(-50%,-50%); animation-delay: 4s; }
+@keyframes pulse { 0%,100%{opacity:0.3;transform:scale(1)} 50%{opacity:0.6;transform:scale(1.03)} }
+
+.login-wrapper {
+  position: relative; z-index: 10;
+  display: grid; grid-template-columns: 1fr 1fr; max-width: 880px; width: 100%;
+  background: rgba(255,255,255,0.97); border-radius: 24px;
+  box-shadow: 0 30px 80px rgba(0,0,0,0.3);
+  overflow: hidden;
+}
+.login-hero {
+  background: linear-gradient(160deg, #0d1b6e 0%, #1a35b0 50%, #2563eb 100%);
+  padding: 48px 40px;
+  display: flex; flex-direction: column; justify-content: center;
+  position: relative; overflow: hidden;
+}
+.login-hero::after {
+  content: ''; position: absolute; bottom: -60px; right: -60px;
+  width: 200px; height: 200px; border-radius: 50%;
+  background: rgba(255,255,255,0.05);
+}
+.hero-icon {
+  width: 60px; height: 60px; border-radius: 16px;
+  background: rgba(255,255,255,0.15); backdrop-filter: blur(10px);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 26px; color: white; margin-bottom: 28px;
+  border: 1px solid rgba(255,255,255,0.2);
+}
+.hero-title { font-size: 28px; font-weight: 800; color: white; line-height: 1.2; margin-bottom: 12px; }
+.hero-sub { font-size: 14px; color: rgba(255,255,255,0.7); line-height: 1.6; margin-bottom: 32px; }
+.hero-features { display: flex; flex-direction: column; gap: 12px; }
+.hero-feat { display: flex; align-items: center; gap: 12px; color: rgba(255,255,255,0.8); font-size: 13px; }
+.hero-feat i { width: 28px; height: 28px; background: rgba(255,255,255,0.1); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 12px; flex-shrink: 0; }
+
+.login-form-side { padding: 48px 40px; }
+.form-brand { margin-bottom: 32px; }
+.form-brand h2 { font-size: 24px; font-weight: 800; color: #0f172a; margin-bottom: 4px; }
+.form-brand p { font-size: 14px; color: #64748b; }
+
+.form-group { margin-bottom: 20px; }
+.form-label { display: block; font-size: 13px; font-weight: 600; color: #334155; margin-bottom: 7px; }
+.input-wrap { position: relative; }
+.input-wrap i { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: #94a3b8; font-size: 15px; }
+.form-control {
+  width: 100%; padding: 12px 14px 12px 42px; border: 1.5px solid #e2e8f0;
+  border-radius: 11px; font-family: inherit; font-size: 14px; outline: none;
+  transition: all 0.2s; background: #f8fafc;
+}
+.form-control:focus { border-color: #2563eb; background: white; box-shadow: 0 0 0 3px rgba(37,99,235,0.1); }
+.toggle-pw {
+  position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
+  cursor: pointer; color: #94a3b8; font-size: 14px; transition: color 0.2s; border: none; background: none;
+}
+.toggle-pw:hover { color: #2563eb; }
+
+.btn-login {
+  width: 100%; padding: 14px; border: none; border-radius: 11px; cursor: pointer;
+  font-family: inherit; font-size: 15px; font-weight: 700;
+  background: linear-gradient(135deg, #1a35b0, #2563eb);
+  color: white; letter-spacing: 0.3px;
+  box-shadow: 0 4px 16px rgba(37,99,235,0.35);
+  transition: all 0.2s; display: flex; align-items: center; justify-content: center; gap: 8px;
+}
+.btn-login:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(37,99,235,0.45); }
+.btn-login:active { transform: translateY(0); }
+.btn-login:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+.divider { border: none; border-top: 1px solid #e2e8f0; margin: 24px 0; }
+.demo-accounts { background: #f0f5ff; border-radius: 11px; padding: 14px 16px; }
+.demo-accounts h4 { font-size: 12px; font-weight: 700; color: #1d4ed8; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.5px; }
+.demo-item {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 10px; background: white; border-radius: 8px; margin-bottom: 6px;
+  border: 1px solid #e2e8f0; cursor: pointer; transition: all 0.15s;
+}
+.demo-item:last-child { margin-bottom: 0; }
+.demo-item:hover { border-color: #2563eb; background: #eff6ff; }
+.demo-item-info { font-size: 13px; }
+.demo-item-info strong { display: block; color: #0f172a; font-weight: 600; }
+.demo-item-info span { color: #64748b; font-size: 12px; }
+.demo-item-badge { font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 20px; }
+.demo-item-badge.admin { background: #dbeafe; color: #1d4ed8; }
+.demo-item-badge.kasir { background: #d1fae5; color: #065f46; }
+
+.error-msg { background: #fee2e2; border: 1px solid #fca5a5; border-radius: 9px; padding: 11px 14px; font-size: 13px; color: #991b1b; margin-bottom: 16px; display: none; align-items: center; gap: 8px; }
+.error-msg.show { display: flex; }
+
+@media (max-width: 640px) {
+  .login-wrapper { grid-template-columns: 1fr; }
+  .login-hero { display: none; }
+  .login-form-side { padding: 36px 28px; }
+}
+</style>
+</head>
+<body>
+<div class="circles"><span></span><span></span><span></span></div>
+<div class="login-wrapper">
+  <div class="login-hero">
+    <div class="hero-icon"><i class="fas fa-cash-register"></i></div>
+    <h1 class="hero-title">TokoKasir Pro</h1>
+    <p class="hero-sub">Sistem kasir modern yang mudah digunakan untuk toko Anda.</p>
+    <div class="hero-features">
+      <div class="hero-feat"><i class="fas fa-bolt"></i>Transaksi cepat & akurat</div>
+      <div class="hero-feat"><i class="fas fa-box"></i>Manajemen stok real-time</div>
+      <div class="hero-feat"><i class="fas fa-chart-line"></i>Laporan penjualan lengkap</div>
+      <div class="hero-feat"><i class="fas fa-shield-alt"></i>Multi-user & aman</div>
+    </div>
+  </div>
+  <div class="login-form-side">
+    <div class="form-brand">
+      <h2>Selamat Datang 👋</h2>
+      <p>Masuk ke sistem kasir Anda</p>
+    </div>
+    <div class="error-msg" id="error-msg"><i class="fas fa-exclamation-circle"></i><span id="error-text"></span></div>
+    <div class="form-group">
+      <label class="form-label">Username</label>
+      <div class="input-wrap">
+        <i class="fas fa-user"></i>
+        <input type="text" class="form-control" id="username" placeholder="Masukkan username" autocomplete="username">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Password</label>
+      <div class="input-wrap">
+        <i class="fas fa-lock"></i>
+        <input type="password" class="form-control" id="password" placeholder="Masukkan password" autocomplete="current-password">
+        <button class="toggle-pw" type="button" onclick="togglePw(this)"><i class="fas fa-eye"></i></button>
+      </div>
+    </div>
+    <button class="btn-login" id="btn-login" onclick="doLogin()">
+      <i class="fas fa-sign-in-alt"></i> Masuk
+    </button>
+    <hr class="divider">
+    <div class="demo-accounts">
+      <h4>Akun Demo</h4>
+      <div class="demo-item" onclick="fillDemo('admin','admin123')">
+        <div class="demo-item-info"><strong>admin</strong><span>Password: admin123</span></div>
+        <span class="demo-item-badge admin">Admin</span>
+      </div>
+      <div class="demo-item" onclick="fillDemo('kasir1','kasir123')">
+        <div class="demo-item-info"><strong>kasir1</strong><span>Password: kasir123</span></div>
+        <span class="demo-item-badge kasir">Kasir</span>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+function togglePw(btn) {
+  const inp = btn.previousElementSibling;
+  const icon = btn.querySelector('i');
+  if (inp.type === 'password') { inp.type = 'text'; icon.className = 'fas fa-eye-slash'; }
+  else { inp.type = 'password'; icon.className = 'fas fa-eye'; }
+}
+function fillDemo(u, p) {
+  document.getElementById('username').value = u;
+  document.getElementById('password').value = p;
+  document.getElementById('username').focus();
+}
+async function doLogin() {
+  const btn = document.getElementById('btn-login');
+  const err = document.getElementById('error-msg');
+  const u = document.getElementById('username').value.trim();
+  const p = document.getElementById('password').value;
+  if (!u || !p) { showErr('Username dan password wajib diisi'); return; }
+  btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Memproses...';
+  err.classList.remove('show');
+  try {
+    const res = await fetch('/login', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({username:u, password:p}) });
+    const data = await res.json();
+    if (res.ok) { window.location.href = '/kasir'; }
+    else { showErr(data.msg || 'Login gagal'); }
+  } catch(e) { showErr('Terjadi kesalahan, coba lagi'); }
+  btn.disabled = false; btn.innerHTML = '<i class="fas fa-sign-in-alt"></i> Masuk';
+}
+function showErr(msg) {
+  const err = document.getElementById('error-msg');
+  document.getElementById('error-text').textContent = msg;
+  err.classList.add('show');
+}
+document.addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+</script>
+</body>
+</html>

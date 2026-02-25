@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}Riwayat – TokoKasir Pro{% endblock %}
+{% block page_title %}🧾 Riwayat Transaksi{% endblock %}
+
+{% block content %}
+<div style="display:flex;gap:12px;align-items:center;margin-bottom:20px;flex-wrap:wrap;">
+  <div class="form-group" style="margin:0">
+    <input type="date" class="form-control" id="date-filter" onchange="loadTrx()" style="width:auto">
+  </div>
+  <button class="btn btn-outline" onclick="resetFilter()"><i class="fas fa-undo"></i> Semua</button>
+  <div style="flex:1"></div>
+  <div id="day-total" style="font-size:14px;color:#64748b"></div>
+</div>
+
+<div class="card">
+  <div class="card-body" style="padding:0">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>ID Transaksi</th><th>Waktu</th><th>Kasir</th><th>Item</th><th style="text-align:right">Total</th><th style="text-align:right">Bayar</th><th style="text-align:right">Kembalian</th><th>Aksi</th></tr>
+        </thead>
+        <tbody id="trx-tbody"><tr><td colspan="8" style="text-align:center;padding:32px;color:#94a3b8"><i class="fas fa-spinner fa-spin"></i></td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- DETAIL MODAL -->
+<div class="modal-overlay" id="modal-detail">
+  <div class="modal" style="max-width:500px">
+    <div class="modal-header"><h3>Detail Transaksi</h3><button class="modal-close" onclick="closeModal('modal-detail')">×</button></div>
+    <div class="modal-body" id="detail-body"></div>
+    <div class="modal-footer"><button class="btn btn-outline" onclick="closeModal('modal-detail')">Tutup</button></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let allTrx = [];
+
+async function loadTrx() {
+  const date = document.getElementById('date-filter').value;
+  allTrx = await api('/api/transactions' + (date ? '?date='+date : ''));
+  renderTrx();
+}
+
+function resetFilter() { document.getElementById('date-filter').value=''; loadTrx(); }
+
+function renderTrx() {
+  const tbody = document.getElementById('trx-tbody');
+  const totalHari = allTrx.reduce((s,t) => s+t.total, 0);
+  document.getElementById('day-total').innerHTML = allTrx.length
+    ? `<strong>${allTrx.length}</strong> transaksi &nbsp;·&nbsp; Total: <strong style="color:#1d4ed8">${rupiah(totalHari)}</strong>`
+    : '';
+  if (!allTrx.length) {
+    tbody.innerHTML = '<tr><td colspan="8"><div class="empty-state"><i class="fas fa-receipt"></i><p>Belum ada transaksi</p></div></td></tr>';
+    return;
+  }
+  tbody.innerHTML = allTrx.map(t => {
+    const dt = new Date(t.datetime);
+    const itemCount = t.items.reduce((s,i) => s+i.qty, 0);
+    return `<tr>
+      <td><span class="rupiah" style="font-size:12px">${t.id}</span></td>
+      <td>${dt.toLocaleDateString('id-ID')}<br><small style="color:#94a3b8">${dt.toLocaleTimeString('id-ID')}</small></td>
+      <td>${t.kasir}</td>
+      <td><span class="badge badge-blue">${itemCount} item</span></td>
+      <td style="text-align:right"><span class="rupiah">${rupiah(t.total)}</span></td>
+      <td style="text-align:right"><span class="rupiah">${rupiah(t.bayar)}</span></td>
+      <td style="text-align:right"><span class="rupiah" style="color:#059669">${rupiah(t.kembalian)}</span></td>
+      <td><button class="btn btn-outline btn-sm" onclick="showDetail(${JSON.stringify(JSON.stringify(t))})"><i class="fas fa-eye"></i></button></td>
+    </tr>`;
+  }).join('');
+}
+
+function showDetail(json) {
+  const t = JSON.parse(json);
+  const dt = new Date(t.datetime);
+  document.getElementById('detail-body').innerHTML = `
+    <div style="background:#f0f5ff;border-radius:12px;padding:16px;margin-bottom:16px">
+      <div style="font-size:12px;color:#64748b;margin-bottom:4px">ID Transaksi</div>
+      <div style="font-family:'JetBrains Mono',monospace;font-weight:700;color:#1d4ed8">${t.id}</div>
+      <div style="font-size:12px;color:#64748b;margin-top:8px">${dt.toLocaleString('id-ID')} &nbsp;·&nbsp; ${t.kasir}</div>
+    </div>
+    <table style="width:100%;border-collapse:collapse;margin-bottom:16px">
+      <thead><tr><th style="text-align:left;padding:8px;font-size:12px;color:#64748b;background:#f8faff">Produk</th><th style="text-align:center;padding:8px;font-size:12px;color:#64748b;background:#f8faff">Qty</th><th style="text-align:right;padding:8px;font-size:12px;color:#64748b;background:#f8faff">Total</th></tr></thead>
+      <tbody>${t.items.map(i=>`<tr><td style="padding:8px;font-size:14px;border-bottom:1px solid #e2e8f0">${i.name}</td><td style="text-align:center;padding:8px;border-bottom:1px solid #e2e8f0">${i.qty}</td><td style="text-align:right;padding:8px;border-bottom:1px solid #e2e8f0;font-family:'JetBrains Mono',monospace;font-size:13px">${rupiah(i.total)}</td></tr>`).join('')}</tbody>
+    </table>
+    <div style="background:#f8faff;border-radius:10px;padding:14px">
+      ${t.diskon?`<div style="display:flex;justify-content:space-between;margin-bottom:8px;font-size:14px"><span style="color:#64748b">Diskon</span><span style="color:#ef4444">-${rupiah(t.diskon)}</span></div>`:''}
+      <div style="display:flex;justify-content:space-between;font-size:16px;font-weight:800"><span>Total</span><span style="color:#1d4ed8;font-family:'JetBrains Mono',monospace">${rupiah(t.total)}</span></div>
+      <div style="display:flex;justify-content:space-between;margin-top:8px;font-size:14px;color:#64748b"><span>Bayar</span><span style="font-family:'JetBrains Mono',monospace">${rupiah(t.bayar)}</span></div>
+      <div style="display:flex;justify-content:space-between;margin-top:4px;font-size:14px"><span style="color:#064e3b">Kembalian</span><span style="color:#064e3b;font-family:'JetBrains Mono',monospace;font-weight:700">${rupiah(t.kembalian)}</span></div>
+    </div>
+  `;
+  openModal('modal-detail');
+}
+
+// Set today as default
+document.getElementById('date-filter').value = new Date().toISOString().slice(0,10);
+loadTrx();
+</script>
+{% endblock %}

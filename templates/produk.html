@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+{% block title %}Produk – TokoKasir Pro{% endblock %}
+{% block page_title %}📦 Manajemen Produk{% endblock %}
+
+{% block extra_head %}
+<style>
+.top-actions { display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-bottom:20px; }
+.search-wrap { flex:1; min-width:200px; position:relative; }
+.search-wrap i { position:absolute; left:14px; top:50%; transform:translateY(-50%); color:#94a3b8; }
+.search-input { width:100%; padding:10px 14px 10px 42px; border:1.5px solid #e2e8f0; border-radius:10px; font-family:inherit; font-size:14px; outline:none; }
+.search-input:focus { border-color:#2563eb; box-shadow:0 0 0 3px rgba(37,99,235,.1); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="top-actions">
+  <div class="search-wrap">
+    <i class="fas fa-search"></i>
+    <input type="text" class="search-input" id="prod-search" placeholder="Cari produk..." oninput="loadProducts()">
+  </div>
+  <select class="form-control" id="cat-filter" onchange="loadProducts()" style="width:auto">
+    <option value="">Semua Kategori</option>
+    <option>Minuman</option><option>Makanan</option><option>Kebersihan</option><option>Sembako</option><option>Lainnya</option>
+  </select>
+  {% if role == 'admin' %}
+  <button class="btn btn-primary" onclick="openModal('modal-add')"><i class="fas fa-plus"></i> Tambah Produk</button>
+  {% endif %}
+</div>
+
+<div class="card">
+  <div class="card-body" style="padding:0">
+    <div class="table-wrap">
+      <table id="prod-table">
+        <thead>
+          <tr>
+            <th>Barcode</th><th>Nama Produk</th><th>Kategori</th>
+            <th style="text-align:right">Harga</th><th style="text-align:center">Stok</th>
+            {% if role == 'admin' %}<th style="text-align:center">Aksi</th>{% endif %}
+          </tr>
+        </thead>
+        <tbody id="prod-tbody"><tr><td colspan="6" style="text-align:center;padding:32px;color:#94a3b8"><i class="fas fa-spinner fa-spin"></i></td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+{% if role == 'admin' %}
+<!-- ADD MODAL -->
+<div class="modal-overlay" id="modal-add">
+  <div class="modal">
+    <div class="modal-header"><h3>Tambah Produk</h3><button class="modal-close" onclick="closeModal('modal-add')">×</button></div>
+    <div class="modal-body">
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">Nama Produk *</label><input class="form-control" id="add-name" placeholder="Nama produk"></div>
+        <div class="form-group"><label class="form-label">Barcode</label><input class="form-control" id="add-barcode" placeholder="Kode barcode"></div>
+        <div class="form-group"><label class="form-label">Harga *</label><input class="form-control" id="add-price" type="number" min="0" placeholder="0"></div>
+        <div class="form-group"><label class="form-label">Stok *</label><input class="form-control" id="add-stock" type="number" min="0" placeholder="0"></div>
+        <div class="form-group" style="grid-column:1/-1"><label class="form-label">Kategori</label>
+          <select class="form-control" id="add-cat">
+            <option>Minuman</option><option>Makanan</option><option>Kebersihan</option><option>Sembako</option><option>Lainnya</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modal-add')">Batal</button>
+      <button class="btn btn-primary" onclick="addProduct()"><i class="fas fa-save"></i> Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT MODAL -->
+<div class="modal-overlay" id="modal-edit">
+  <div class="modal">
+    <div class="modal-header"><h3>Edit Produk</h3><button class="modal-close" onclick="closeModal('modal-edit')">×</button></div>
+    <div class="modal-body">
+      <input type="hidden" id="edit-id">
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">Nama Produk</label><input class="form-control" id="edit-name"></div>
+        <div class="form-group"><label class="form-label">Barcode</label><input class="form-control" id="edit-barcode"></div>
+        <div class="form-group"><label class="form-label">Harga</label><input class="form-control" id="edit-price" type="number" min="0"></div>
+        <div class="form-group"><label class="form-label">Stok</label><input class="form-control" id="edit-stock" type="number" min="0"></div>
+        <div class="form-group" style="grid-column:1/-1"><label class="form-label">Kategori</label>
+          <select class="form-control" id="edit-cat">
+            <option>Minuman</option><option>Makanan</option><option>Kebersihan</option><option>Sembako</option><option>Lainnya</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modal-edit')">Batal</button>
+      <button class="btn btn-primary" onclick="saveEdit()"><i class="fas fa-save"></i> Simpan</button>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const isAdmin = {{ 'true' if role == 'admin' else 'false' }};
+const CAT_COLOR = {Minuman:'badge-blue',Makanan:'badge-orange',Kebersihan:'badge-green',Sembako:'badge-blue',Lainnya:'badge-blue'};
+
+async function loadProducts() {
+  const q = document.getElementById('prod-search').value;
+  const cat = document.getElementById('cat-filter').value;
+  const products = await api('/api/products?q='+encodeURIComponent(q)+'&category='+encodeURIComponent(cat));
+  const tbody = document.getElementById('prod-tbody');
+  if (!products.length) { tbody.innerHTML = '<tr><td colspan="6"><div class="empty-state"><i class="fas fa-box-open"></i><p>Tidak ada produk</p></div></td></tr>'; return; }
+  tbody.innerHTML = products.map(p => `
+    <tr>
+      <td><span class="rupiah" style="font-size:12px;color:#64748b">${p.barcode}</span></td>
+      <td><strong>${p.name}</strong></td>
+      <td><span class="badge ${CAT_COLOR[p.category]||'badge-blue'}">${p.category}</span></td>
+      <td style="text-align:right"><span class="rupiah">${rupiah(p.price)}</span></td>
+      <td style="text-align:center">
+        <span class="badge ${p.stock===0?'badge-red':p.stock<10?'badge-orange':'badge-green'}">${p.stock}</span>
+      </td>
+      ${isAdmin ? `<td style="text-align:center;white-space:nowrap">
+        <button class="btn btn-outline btn-sm" onclick="editProduct(${JSON.stringify(JSON.stringify(p))})"><i class="fas fa-edit"></i></button>
+        <button class="btn btn-danger btn-sm" onclick="deleteProduct(${p.id},'${p.name}')"><i class="fas fa-trash"></i></button>
+      </td>` : ''}
+    </tr>
+  `).join('');
+}
+
+async function addProduct() {
+  const name = document.getElementById('add-name').value.trim();
+  const price = document.getElementById('add-price').value;
+  const stock = document.getElementById('add-stock').value;
+  if (!name || !price || !stock) { showToast('Lengkapi semua field wajib', 'error'); return; }
+  try {
+    await api('/api/products', 'POST', {name, price, stock, category: document.getElementById('add-cat').value, barcode: document.getElementById('add-barcode').value});
+    closeModal('modal-add');
+    showToast('Produk berhasil ditambahkan', 'success');
+    loadProducts();
+  } catch(e) { showToast(e.message, 'error'); }
+}
+
+function editProduct(json) {
+  const p = JSON.parse(json);
+  document.getElementById('edit-id').value = p.id;
+  document.getElementById('edit-name').value = p.name;
+  document.getElementById('edit-barcode').value = p.barcode;
+  document.getElementById('edit-price').value = p.price;
+  document.getElementById('edit-stock').value = p.stock;
+  document.getElementById('edit-cat').value = p.category;
+  openModal('modal-edit');
+}
+
+async function saveEdit() {
+  const id = parseInt(document.getElementById('edit-id').value);
+  const data = {
+    name: document.getElementById('edit-name').value,
+    barcode: document.getElementById('edit-barcode').value,
+    price: parseInt(document.getElementById('edit-price').value),
+    stock: parseInt(document.getElementById('edit-stock').value),
+    category: document.getElementById('edit-cat').value
+  };
+  try {
+    await api('/api/products/'+id, 'PUT', data);
+    closeModal('modal-edit');
+    showToast('Produk berhasil diperbarui', 'success');
+    loadProducts();
+  } catch(e) { showToast(e.message, 'error'); }
+}
+
+async function deleteProduct(id, name) {
+  if (!confirm(`Hapus produk "${name}"?`)) return;
+  try {
+    await api('/api/products/'+id, 'DELETE');
+    showToast('Produk dihapus', 'success');
+    loadProducts();
+  } catch(e) { showToast(e.message, 'error'); }
+}
+
+loadProducts();
+</script>
+{% endblock %}
